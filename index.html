@@ -2,7 +2,7 @@
 <html lang="es"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Administrativo del Estado C1 · App de estudio</title>
-<meta name="claude:search" content="App de estudio para la oposición al Cuerpo General Administrativo de la Administración del Estado (C1), ingreso libre. Tiene un vídeo resumen narrado, los exámenes oficiales del INAP de 2023 a 2026, apuntes de los 45 temas en 6 bloques, la normativa del código electrónico del BOE enlazada por tema, test por tema, fichas, juegos de clasificar y un simulacro cronometrado con penalización y supuesto práctico. Es un panel de repaso con marcador, plan semanal y progreso por tema, al estilo de un test de autoescuela para opositores.">
+<meta name="claude:search" content="App de estudio para la oposición al Cuerpo General Administrativo de la Administración del Estado (C1), ingreso libre. Tiene un vídeo resumen narrado, los exámenes oficiales del INAP de 2023 a 2026, apuntes de los 45 temas en 6 bloques, la normativa del código electrónico del BOE enlazada por tema, test por tema, fichas, juegos de clasificar y un simulacro cronometrado con penalización y supuesto práctico. Es un panel de repaso con tests por tandas, preguntas dominadas, plan semanal y progreso por tema, al estilo de un test de autoescuela para opositores.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Atkinson+Hyperlegible:wght@400;700&family=IBM+Plex+Mono:wght@500&display=swap">
@@ -186,7 +186,7 @@ input[type=search]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10
 <nav role="tablist" aria-label="Secciones">
   <button role="tab" data-v="video">Vídeo<small>resumen con voz</small></button>
   <button role="tab" data-v="learn">Aprende<small>45 temas</small></button>
-  <button role="tab" data-v="quiz">Test<small>por bloque o tema</small></button>
+  <button role="tab" data-v="quiz">Test<small>por tandas</small></button>
   <button role="tab" data-v="cards">Fichas<small>plazos y normas</small></button>
   <button role="tab" data-v="sort">Clasifica<small>juego</small></button>
   <button role="tab" data-v="exam">Simulacro<small>examen con nota</small></button>
@@ -209,14 +209,25 @@ input[type=search]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10
 
 <!-- TEST -->
 <section id="v-quiz" class="card" hidden>
-  <div class="chips" id="qChips"></div>
-  <div class="row"><label class="muted" for="qSel">Tema:</label><select id="qSel"></select></div>
-  <span class="tag" id="qTag"></span>
-  <p class="prompt" id="qPrompt"></p>
-  <div class="choices" id="qChoices"></div>
-  <div id="qFb" role="status" aria-live="polite"></div>
-  <div class="row"><button class="btn" id="qNext" hidden>Siguiente →</button></div>
-  <p class="foot">Las preguntas que falles vuelven a salir un poco más tarde. Las normas cambian: ante la duda, manda el BOE.</p>
+  <div id="qStart">
+    <h2>Test por tandas</h2>
+    <p style="margin:0">Cada tanda tiene un número fijo de preguntas y acaba con tu nota. Primero salen las que fallaste la última vez, después las que aún no has visto y, al final, las que ya dominas.</p>
+    <div class="chips" id="qChips"></div>
+    <div class="row"><label class="muted" for="qSel">Tema:</label><select id="qSel"></select></div>
+    <div class="row"><span class="muted">Preguntas por tanda:</span><div class="chips" id="qSize"></div></div>
+    <div class="note" id="qPool"></div>
+    <div class="row"><button class="btn" id="qGo">Empezar tanda</button></div>
+  </div>
+  <div id="qRun" hidden>
+    <div class="exhead"><span class="tag" id="qTag"></span><span class="muted" id="qCount"></span></div>
+    <div class="bar"><i id="qBar"></i></div>
+    <p class="prompt" id="qPrompt"></p>
+    <div class="choices" id="qChoices"></div>
+    <div id="qFb" role="status" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="qNext" hidden>Siguiente →</button><button class="btn ghost" id="qQuit">Terminar la tanda</button></div>
+  </div>
+  <div id="qEnd" hidden></div>
+  <p class="foot">Una pregunta está <b>dominada</b> si la acertaste la última vez que te salió; si la fallas, deja de estarlo hasta que vuelvas a acertarla. Las normas cambian: ante la duda, manda el BOE.</p>
 </section>
 
 <!-- FICHAS -->
@@ -305,10 +316,10 @@ input[type=search]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10
 </section>
 
 <section class="card">
-  <h3>Cómo vas (test y simulacros)</h3>
+  <h3>Cómo vas · preguntas dominadas</h3>
   <div class="prog" id="prog"></div>
   <div class="grid34" id="grid34" aria-label="Acierto por tema"></div>
-  <div class="legend"><span><i style="background:var(--bg);border-color:var(--line)"></i>Sin empezar</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Menos del 50 %</span><span><i style="background:var(--warn-soft);border-color:var(--warn)"></i>50-79 %</span><span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>80 % o más</span></div>
+  <div class="legend"><span><i style="background:var(--bg);border-color:var(--line)"></i>Sin empezar</span><span><i style="background:var(--bad-soft);border-color:var(--bad)"></i>Domina menos del 50 % del tema</span><span><i style="background:var(--warn-soft);border-color:var(--warn)"></i>50-79 %</span><span><i style="background:var(--ok-soft);border-color:var(--ok)"></i>80 % o más</span></div>
   <div class="row"><button class="btn ghost" id="reset">Borrar mi progreso</button><span class="muted" id="resetMsg"></span></div>
   <p class="foot">Estructura del examen y programa tomados del anexo III de la convocatoria (Resolución de 24 de noviembre de 2026, BOE del 26, BOE-A-2026-24839). Los apuntes y las preguntas son de elaboración propia: contrasta cualquier dato con la norma vigente.</p>
 </section>
@@ -327,8 +338,9 @@ const NT = TEMAS.length;
 
 /* ---------- almacenamiento ---------- */
 const KEY = 'age-c1-2027-v1';
-let S = {pts: 0, streak: 0, best: {}, byT: {}, view: 'learn', lt: 1};
+let S = {pts: 0, streak: 0, best: {}, byT: {}, qs: {}, qf: 'week', qn: 10, view: 'learn', lt: 1};
 try { const s = JSON.parse(localStorage.getItem(KEY) || 'null'); if (s) S = Object.assign(S, s); } catch (e) {}
+if (!S.qs) S.qs = {};
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} };
 const rec = (t, ok) => { const r = S.byT[t] || (S.byT[t] = {ok: 0, ko: 0}); ok ? r.ok++ : r.ko++; };
 
@@ -389,52 +401,100 @@ function paintLesson() {
 $('lSel').addEventListener('change', e => { S.lt = +e.target.value; save(); paintLesson(); });
 $('lPrev').addEventListener('click', () => { S.lt--; save(); paintLesson(); });
 $('lNext').addEventListener('click', () => { S.lt++; save(); paintLesson(); });
-$('lQuiz').addEventListener('click', () => { setQuizFilter('t' + S.lt); show('quiz'); });
+$('lQuiz').addEventListener('click', () => { setQuizFilter('t' + S.lt); show('quiz'); startTanda(pickTanda(qPoolIdx(), S.qn || 10)); });
 
-/* ---------- test ---------- */
-let qPool = [], qCur = null, qFilter = 'all', qLater = [];
+/* ---------- test por tandas ---------- */
+const hashQ = t => { let h = 5381; for (let i = 0; i < t.length; i++) h = ((h << 5) + h + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
+const QID = Q.map(q => hashQ(q[1]));
+const QIDX = new Map(Q.map((q, i) => [q, i]));
+const qst = i => S.qs[QID[i]];
+function mark(i, ok) { const id = QID[i], r = S.qs[id] || (S.qs[id] = {n: 0, ok: 0}); r.n++; if (ok) r.ok++; r.last = ok ? 1 : 0; r.t = Date.now(); }
+const isDom = i => { const r = qst(i); return !!(r && r.last === 1); };
+const isFail = i => { const r = qst(i); return !!(r && r.last === 0); };
 const QF = [['week', 'Mi semana'], ['all', 'Todo'], ...BLOQUES.map(b => ['b' + b.id, b.name]), ['weak', 'Mis fallos']];
+const SIZES = [10, 20, 30];
 $('qChips').innerHTML = QF.map(([k, l]) => `<button class="chip" data-f="${k}">${l}</button>`).join('');
-$('qSel').innerHTML = '<option value="">Todos los del filtro</option>' + optsTemas;
+$('qSize').innerHTML = SIZES.map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('');
+$('qSel').innerHTML = '<option value="">Todos los temas del filtro</option>' + optsTemas;
 function filterTemas(f) {
   if (f === 'week') { const w = weekNow().w; return w ? w.temas : TEMAS.map(x => x.t); }
-  if (f === 'weak') { const ts = TEMAS.map(x => x.t).filter(t => { const r = S.byT[t]; return r && r.ko > 0 && r.ok / (r.ok + r.ko) < .8; }); return ts.length ? ts : TEMAS.map(x => x.t); }
   if (f[0] === 'b') return TEMAS.filter(x => x.b === +f.slice(1)).map(x => x.t);
-  if (f[0] === 't') return [+f.slice(1)];
   return TEMAS.map(x => x.t);
 }
-function setQuizFilter(f) {
-  qFilter = f;
-  [...$('qChips').children].forEach(c => c.setAttribute('aria-pressed', c.dataset.f === f));
-  $('qSel').value = f[0] === 't' ? f.slice(1) : '';
-  const ts = filterTemas(f);
-  qPool = shuffle(Q.map((q, i) => i).filter(i => ts.includes(Q[i][0]))); qLater = [];
-  nextQ();
+function qPoolIdx() {
+  const t = +$('qSel').value, f = S.qf || 'all', all = Q.map((q, i) => i);
+  if (t) return all.filter(i => Q[i][0] === t);
+  if (f === 'weak') return all.filter(isFail);
+  const ts = filterTemas(f); return all.filter(i => ts.includes(Q[i][0]));
 }
-$('qChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (c) setQuizFilter(c.dataset.f); });
-$('qSel').addEventListener('change', e => setQuizFilter(e.target.value ? 't' + e.target.value : 'all'));
-function nextQ() {
-  qLater.forEach(l => l.wait--);
-  const due = qLater.findIndex(l => l.wait <= 0);
-  if (due >= 0) { qCur = qLater[due].i; qLater.splice(due, 1); }
-  else { if (!qPool.length) { const ts = filterTemas(qFilter); qPool = shuffle(Q.map((q, i) => i).filter(i => ts.includes(Q[i][0]))); } qCur = qPool.shift(); }
-  const q = Q[qCur], x = temaOf(q[0]);
+function paintQStart() {
+  const f = S.qf || 'all', t = $('qSel').value;
+  [...$('qChips').children].forEach(c => c.setAttribute('aria-pressed', !t && c.dataset.f === f));
+  [...$('qSize').children].forEach(c => c.setAttribute('aria-pressed', +c.dataset.n === (S.qn || 10)));
+  const p = qPoolIdx(), d = p.filter(isDom).length, k = p.filter(isFail).length, u = p.length - d - k;
+  if (!p.length) { $('qPool').innerHTML = f === 'weak' ? '<b>No tienes fallos pendientes.</b> Elige otro filtro.' : 'No hay preguntas en este filtro.'; $('qGo').disabled = true; return; }
+  $('qGo').disabled = false;
+  $('qPool').innerHTML = `En este filtro hay <b>${p.length}</b> preguntas: <b>${d}</b> dominadas (${Math.round(d / p.length * 100)} %), <b>${k}</b> ${k === 1 ? 'fallada' : 'falladas'} la última vez y <b>${u}</b> sin ver.`;
+}
+$('qChips').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; S.qf = c.dataset.f; $('qSel').value = ''; save(); paintQStart(); });
+$('qSize').addEventListener('click', e => { const c = e.target.closest('.chip'); if (!c) return; S.qn = +c.dataset.n; save(); paintQStart(); });
+$('qSel').addEventListener('change', paintQStart);
+function pickTanda(p, n) {
+  const fail = shuffle(p.filter(isFail)), unseen = shuffle(p.filter(i => !qst(i))),
+    dom = shuffle(p.filter(isDom)).sort((a, b) => (qst(a).t || 0) - (qst(b).t || 0));
+  return shuffle([...fail, ...unseen, ...dom].slice(0, n));
+}
+let QT = null;
+function startTanda(list) {
+  if (!list.length) return;
+  QT = {list, pos: 0, res: []};
+  $('qStart').hidden = true; $('qEnd').hidden = true; $('qRun').hidden = false;
+  paintQ();
+}
+$('qGo').addEventListener('click', () => startTanda(pickTanda(qPoolIdx(), S.qn || 10)));
+function paintQ() {
+  const i = QT.list[QT.pos], q = Q[i], x = temaOf(q[0]);
   $('qTag').textContent = `${x.c} · ${x.n}`; $('qTag').style.color = bloqueColor(x.b);
+  $('qCount').textContent = `Pregunta ${QT.pos + 1} de ${QT.list.length}`;
+  $('qBar').style.width = (QT.pos / QT.list.length * 100) + '%';
   $('qPrompt').textContent = q[1];
-  const order = shuffle([0, 1, 2, 3]);
-  $('qChoices').innerHTML = order.map(k => `<button class="choice" data-k="${k}">${q[2][k]}</button>`).join('');
+  $('qChoices').innerHTML = shuffle([0, 1, 2, 3]).map(k => `<button class="choice" data-k="${k}">${q[2][k]}</button>`).join('');
   $('qFb').innerHTML = ''; $('qNext').hidden = true;
 }
 $('qChoices').addEventListener('click', e => {
   const b = e.target.closest('.choice'); if (!b || b.disabled) return;
-  const q = Q[qCur], k = +b.dataset.k, ok = k === q[3];
+  const i = QT.list[QT.pos], q = Q[i], k = +b.dataset.k, ok = k === q[3];
   [...$('qChoices').children].forEach(c => { c.disabled = true; if (+c.dataset.k === q[3]) c.classList.add('right'); });
-  if (!ok) { b.classList.add('wrong'); qLater.push({i: qCur, wait: 3}); }
-  rec(q[0], ok); score(ok);
+  if (!ok) b.classList.add('wrong');
+  QT.res[QT.pos] = ok ? 1 : 0; mark(i, ok); score(ok);
   $('qFb').innerHTML = `<div class="fb ${ok ? 'ok' : 'ko'}"><b>${ok ? '¡Correcto!' : 'No es esa.'}</b><p>${ok ? '' : 'Respuesta correcta: ' + q[2][q[3]] + '. '}${q[4]}</p></div>`;
+  $('qNext').textContent = QT.pos === QT.list.length - 1 ? 'Ver el resultado' : 'Siguiente →';
   $('qNext').hidden = false; $('qNext').focus();
 });
-$('qNext').addEventListener('click', nextQ);
+$('qNext').addEventListener('click', () => { QT.pos++; if (QT.pos >= QT.list.length) endTanda(); else { paintQ(); window.scrollTo({top: $('v-quiz').offsetTop - 80}); } });
+let qQuitArmed = false;
+$('qQuit').addEventListener('click', () => {
+  if (!qQuitArmed) { qQuitArmed = true; $('qQuit').textContent = 'Pulsa otra vez para terminar'; setTimeout(() => { qQuitArmed = false; $('qQuit').textContent = 'Terminar la tanda'; }, 3000); return; }
+  qQuitArmed = false; $('qQuit').textContent = 'Terminar la tanda'; endTanda();
+});
+function endTanda() {
+  const done = QT.list.map((i, k) => ({i, r: QT.res[k]})).filter(x => x.r != null);
+  const ok = done.filter(x => x.r).length, n = done.length, bad = done.filter(x => !x.r);
+  const p = qPoolIdx(), d = p.filter(isDom).length;
+  $('qRun').hidden = true; $('qEnd').hidden = false;
+  $('qEnd').innerHTML = n ? `<h2>Fin de la tanda</h2><div class="grade">${ok}<span class="muted" style="font-size:.4em"> / ${n} aciertos</span></div>
+    <p style="margin:0">Nota: <b>${(ok / n * 10).toFixed(1).replace('.', ',')}</b> sobre 10, sin restar errores. Ahora dominas <b>${d} de ${p.length}</b> preguntas de este filtro (${Math.round(d / p.length * 100)} %).</p>
+    ${bad.length ? `<h3>Repasa tus fallos</h3><div class="review">${bad.map(x => { const q = Q[x.i]; return `<div><b>${temaOf(q[0]).c}.</b> ${q[1]}<br><b>Correcta:</b> ${q[2][q[3]]}. ${q[4]}</div>`; }).join('')}</div>` : '<p><b>¡Tanda sin fallos!</b></p>'}
+    <div class="row">${bad.length ? `<button class="btn warm" id="qRetry">Repetir los ${bad.length} fallos</button>` : ''}<button class="btn" id="qAgain">Otra tanda</button></div>`
+    : '<h2>Tanda sin responder</h2><div class="row"><button class="btn" id="qAgain">Volver</button></div>';
+  if (bad.length) $('qRetry').addEventListener('click', () => startTanda(shuffle(bad.map(x => x.i))));
+  $('qAgain').addEventListener('click', () => { $('qEnd').hidden = true; $('qStart').hidden = false; paintQStart(); });
+  paintProgress();
+}
+function setQuizFilter(f) {
+  if (f[0] === 't') { $('qSel').value = f.slice(1); } else { S.qf = f; $('qSel').value = ''; }
+  $('qEnd').hidden = true; $('qRun').hidden = true; $('qStart').hidden = false; paintQStart();
+}
 
 /* ---------- fichas ---------- */
 let cDeck = [], cIdx = 0, cRev = false;
@@ -554,7 +614,7 @@ function finishExam() {
     const raw = A - E / 3, n = its.length;
     return {name: p.name, A, E, B: n - A - E, n, scaled: Math.max(0, raw) / n * (full ? 50 : 10)};
   });
-  EX.list.forEach(x => { if (x.a !== null && x.a !== -1 && x.q[0]) rec(x.q[0], x.a === x.q[3]); });
+  EX.list.forEach(x => { if (x.a !== null && x.a !== -1 && QIDX.has(x.q)) mark(QIDX.get(x.q), x.a === x.q[3]); });
   const total = res.reduce((s, r) => s + r.scaled, 0), max = full ? 100 : 10;
   const bk = EX.key || EX.kind, prev = S.best[bk] || 0; if (total > prev) S.best[bk] = Math.round(total * 10) / 10; save();
   const wrong = EX.list.filter(x => x.a !== null && x.a !== -1 && x.a !== x.q[3]);
@@ -680,24 +740,29 @@ $('lyQ').addEventListener('input', paintLaws);
 
 /* ---------- progreso ---------- */
 function paintProgress() {
-  $('prog').innerHTML = BLOQUES.map(b => {
-    let ok = 0, n = 0; TEMAS.filter(x => x.b === b.id).forEach(x => { const r = S.byT[x.t]; if (r) { ok += r.ok; n += r.ok + r.ko; } });
-    const pct = n ? Math.round(ok / n * 100) : 0;
-    return `<div class="pb" style="--c:${bloqueColor(b.id)}"><div class="t"><span>${b.name} · ${b.long}</span><span>${n ? pct + ' % de ' + n : 'sin empezar'}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
+  const tot = Q.length, dAll = Q.filter((q, i) => isDom(i)).length;
+  $('prog').innerHTML = `<p style="margin:0">Dominas <b>${dAll} de ${tot}</b> preguntas del banco (${Math.round(dAll / tot * 100)} %).</p>` + BLOQUES.map(b => {
+    const idx = Q.map((q, i) => i).filter(i => temaOf(Q[i][0]).b === b.id), d = idx.filter(isDom).length, k = idx.filter(isFail).length;
+    const pct = idx.length ? Math.round(d / idx.length * 100) : 0;
+    return `<div class="pb" style="--c:${bloqueColor(b.id)}"><div class="t"><span>${b.name} · ${b.long}</span><span>${d} de ${idx.length} dominadas${k ? ' · ' + k + (k === 1 ? ' fallada' : ' falladas') : ''}</span></div><div class="bar"><i style="width:${pct}%"></i></div></div>`;
   }).join('');
-  $('grid34').innerHTML = TEMAS.map(x => { const r = S.byT[x.t]; let c = ''; if (r && r.ok + r.ko) { const p = r.ok / (r.ok + r.ko); c = p >= .8 ? 'g3' : p >= .5 ? 'g2' : 'g1'; } return `<button class="${c}" data-t="${x.t}" title="${x.c} · ${x.n}" aria-label="Tema ${x.c}">${x.c}</button>`; }).join('');
+  $('grid34').innerHTML = TEMAS.map(x => {
+    const idx = Q.map((q, i) => i).filter(i => Q[i][0] === x.t), seen = idx.filter(i => qst(i)).length, d = idx.filter(isDom).length;
+    let c = ''; if (seen) { const p = d / idx.length; c = p >= .8 ? 'g3' : p >= .5 ? 'g2' : 'g1'; }
+    return `<button class="${c}" data-t="${x.t}" title="${x.c} · ${x.n}: ${d} de ${idx.length} dominadas" aria-label="Tema ${x.c}: ${d} de ${idx.length} dominadas">${x.c}</button>`;
+  }).join('');
 }
 $('grid34').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { S.lt = +b.dataset.t; save(); paintLesson(); show('learn'); $('v-learn').scrollIntoView({behavior: 'smooth'}); } });
 let resetArmed = false;
 $('reset').addEventListener('click', () => {
   if (!resetArmed) { resetArmed = true; $('resetMsg').textContent = 'Pulsa otra vez para confirmar.'; setTimeout(() => { resetArmed = false; $('resetMsg').textContent = ''; }, 3000); return; }
-  S = {pts: 0, streak: 0, best: {}, byT: {}, view: S.view, lt: 1}; save(); resetArmed = false; $('resetMsg').textContent = 'Progreso borrado.';
-  paintScore(); paintProgress(); paintBest();
+  S = {pts: 0, streak: 0, best: {}, byT: {}, qs: {}, qf: S.qf, qn: S.qn, view: S.view, lt: 1}; save(); resetArmed = false; $('resetMsg').textContent = 'Progreso borrado.';
+  paintScore(); paintProgress(); paintBest(); paintQStart();
 });
 
 /* ---------- inicio ---------- */
 paintScore(); paintToday(); paintLaws(); paintLesson(); paintProgress(); paintBest(); paintOfi();
-setQuizFilter(weekNow().w ? 'week' : 'all'); setCards('all'); setSort(0);
+if (S.qf === 'week' && !weekNow().w) S.qf = 'all'; paintQStart(); setCards('all'); setSort(0);
 show(S.view || 'learn');
 }
 </script>
