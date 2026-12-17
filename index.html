@@ -167,7 +167,7 @@ input[type=search]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10
 <div class="wrap">
 <header>
   <h1>Administrativo del <em>Estado</em> 2027</h1>
-  <p class="sub">Cuerpo General Administrativo de la AGE (C1) · ingreso libre · 45 temas en 6 bloques · apuntes, test, fichas, juegos y simulacro con supuesto práctico</p>
+  <p class="sub">Cuerpo General Administrativo de la AGE (C1) · ingreso libre · 45 temas en 6 bloques · más de 1.000 preguntas · apuntes, test, fichas, juegos y simulacro con supuesto práctico</p>
 </header>
 
 <section class="alt" aria-label="Marcador">
@@ -211,7 +211,7 @@ input[type=search]{font:inherit;font-size:16px;padding:8px 10px;border-radius:10
 <section id="v-quiz" class="card" hidden>
   <div id="qStart">
     <h2>Test por tandas</h2>
-    <p style="margin:0">Cada tanda tiene un número fijo de preguntas y acaba con tu nota. Primero salen las que fallaste la última vez, después las que aún no has visto y, al final, las que ya dominas.</p>
+    <p style="margin:0">Cada tanda tiene un número fijo de preguntas y acaba con tu nota. Primero salen las que fallaste la última vez, después las que aún no has visto y, al final, las que ya dominas. Si fallas una, vuelve a salir al final de la misma tanda para que la asientes.</p>
     <div class="chips" id="qChips"></div>
     <div class="row"><label class="muted" for="qSel">Tema:</label><select id="qSel"></select></div>
     <div class="row"><span class="muted">Preguntas por tanda:</span><div class="chips" id="qSize"></div></div>
@@ -415,7 +415,7 @@ const QF = [['week', 'Mi semana'], ['all', 'Todo'], ...BLOQUES.map(b => ['b' + b
 const SIZES = [10, 20, 30];
 $('qChips').innerHTML = QF.map(([k, l]) => `<button class="chip" data-f="${k}">${l}</button>`).join('');
 $('qSize').innerHTML = SIZES.map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('');
-$('qSel').innerHTML = '<option value="">Todos los temas del filtro</option>' + optsTemas;
+$('qSel').innerHTML = '<option value="">Todos los temas del filtro</option>' + BLOQUES.map(b => `<optgroup label="${b.name} · ${b.long}">${TEMAS.filter(x => x.b === b.id).map(x => `<option value="${x.t}">${x.c} · ${x.n} (${Q.filter(q => q[0] === x.t).length} preguntas)</option>`).join('')}</optgroup>`).join('');
 function filterTemas(f) {
   if (f === 'week') { const w = weekNow().w; return w ? w.temas : TEMAS.map(x => x.t); }
   if (f[0] === 'b') return TEMAS.filter(x => x.b === +f.slice(1)).map(x => x.t);
@@ -447,15 +447,16 @@ function pickTanda(p, n) {
 let QT = null;
 function startTanda(list) {
   if (!list.length) return;
-  QT = {list, pos: 0, res: []};
+  QT = {list: list.map(i => ({i, rep: false})), pos: 0, res: []};
   $('qStart').hidden = true; $('qEnd').hidden = true; $('qRun').hidden = false;
   paintQ();
 }
 $('qGo').addEventListener('click', () => startTanda(pickTanda(qPoolIdx(), S.qn || 10)));
 function paintQ() {
-  const i = QT.list[QT.pos], q = Q[i], x = temaOf(q[0]);
-  $('qTag').textContent = `${x.c} · ${x.n}`; $('qTag').style.color = bloqueColor(x.b);
-  $('qCount').textContent = `Pregunta ${QT.pos + 1} de ${QT.list.length}`;
+  const it = QT.list[QT.pos], i = it.i, q = Q[i], x = temaOf(q[0]);
+  $('qTag').textContent = (it.rep ? 'Repaso de un fallo · ' : '') + `${x.c} · ${x.n}`; $('qTag').style.color = it.rep ? 'var(--warn)' : bloqueColor(x.b);
+  const nFirst = QT.list.filter(y => !y.rep).length;
+  $('qCount').textContent = it.rep ? `Repaso ${QT.list.slice(0, QT.pos + 1).filter(y => y.rep).length} de ${QT.list.length - nFirst}` : `Pregunta ${QT.list.slice(0, QT.pos + 1).filter(y => !y.rep).length} de ${nFirst}`;
   $('qBar').style.width = (QT.pos / QT.list.length * 100) + '%';
   $('qPrompt').textContent = q[1];
   $('qChoices').innerHTML = shuffle([0, 1, 2, 3]).map(k => `<button class="choice" data-k="${k}">${q[2][k]}</button>`).join('');
@@ -463,11 +464,12 @@ function paintQ() {
 }
 $('qChoices').addEventListener('click', e => {
   const b = e.target.closest('.choice'); if (!b || b.disabled) return;
-  const i = QT.list[QT.pos], q = Q[i], k = +b.dataset.k, ok = k === q[3];
+  const it = QT.list[QT.pos], i = it.i, q = Q[i], k = +b.dataset.k, ok = k === q[3];
   [...$('qChoices').children].forEach(c => { c.disabled = true; if (+c.dataset.k === q[3]) c.classList.add('right'); });
   if (!ok) b.classList.add('wrong');
   QT.res[QT.pos] = ok ? 1 : 0; mark(i, ok); score(ok);
-  $('qFb').innerHTML = `<div class="fb ${ok ? 'ok' : 'ko'}"><b>${ok ? '¡Correcto!' : 'No es esa.'}</b><p>${ok ? '' : 'Respuesta correcta: ' + q[2][q[3]] + '. '}${q[4]}</p></div>`;
+  if (!ok && !it.rep) QT.list.push({i, rep: true});
+  $('qFb').innerHTML = `<div class="fb ${ok ? 'ok' : 'ko'}"><b>${ok ? (it.rep ? '¡Ahora sí!' : '¡Correcto!') : 'No es esa.'}</b><p>${ok ? '' : 'Respuesta correcta: ' + q[2][q[3]] + '. '}${q[4]}</p>${!ok && !it.rep ? '<p class="muted" style="margin:6px 0 0">Te la volveré a preguntar al final de la tanda.</p>' : ''}</div>`;
   $('qNext').textContent = QT.pos === QT.list.length - 1 ? 'Ver el resultado' : 'Siguiente →';
   $('qNext').hidden = false; $('qNext').focus();
 });
@@ -478,13 +480,14 @@ $('qQuit').addEventListener('click', () => {
   qQuitArmed = false; $('qQuit').textContent = 'Terminar la tanda'; endTanda();
 });
 function endTanda() {
-  const done = QT.list.map((i, k) => ({i, r: QT.res[k]})).filter(x => x.r != null);
-  const ok = done.filter(x => x.r).length, n = done.length, bad = done.filter(x => !x.r);
+  const all = QT.list.map((it, k) => ({i: it.i, rep: it.rep, r: QT.res[k]})), done = all.filter(x => x.r != null && !x.rep);
+  const reps = all.filter(x => x.rep && x.r != null), repOk = reps.filter(x => x.r).length;
+  const ok = done.filter(x => x.r).length, n = done.length, bad = done.filter(x => !x.r && !isDom(x.i));
   const p = qPoolIdx(), d = p.filter(isDom).length;
   $('qRun').hidden = true; $('qEnd').hidden = false;
   $('qEnd').innerHTML = n ? `<h2>Fin de la tanda</h2><div class="grade">${ok}<span class="muted" style="font-size:.4em"> / ${n} aciertos</span></div>
-    <p style="margin:0">Nota: <b>${(ok / n * 10).toFixed(1).replace('.', ',')}</b> sobre 10, sin restar errores. Ahora dominas <b>${d} de ${p.length}</b> preguntas de este filtro (${Math.round(d / p.length * 100)} %).</p>
-    ${bad.length ? `<h3>Repasa tus fallos</h3><div class="review">${bad.map(x => { const q = Q[x.i]; return `<div><b>${temaOf(q[0]).c}.</b> ${q[1]}<br><b>Correcta:</b> ${q[2][q[3]]}. ${q[4]}</div>`; }).join('')}</div>` : '<p><b>¡Tanda sin fallos!</b></p>'}
+    <p style="margin:0">Nota: <b>${(ok / n * 10).toFixed(1).replace('.', ',')}</b> sobre 10, sin restar errores (cuenta solo el primer intento).${reps.length ? ` En el repaso de fallos acertaste <b>${repOk} de ${reps.length}</b>.` : ''} Ahora dominas <b>${d} de ${p.length}</b> preguntas de este filtro (${Math.round(d / p.length * 100)} %).</p>
+    ${bad.length ? `<h3>Fallos que aún no tienes asentados</h3><div class="review">${bad.map(x => { const q = Q[x.i]; return `<div><b>${temaOf(q[0]).c}.</b> ${q[1]}<br><b>Correcta:</b> ${q[2][q[3]]}. ${q[4]}</div>`; }).join('')}</div>` : (done.some(x => !x.r) ? '<p><b>Has corregido en el repaso todos los fallos de esta tanda.</b></p>' : '<p><b>¡Tanda sin fallos!</b></p>')}
     <div class="row">${bad.length ? `<button class="btn warm" id="qRetry">Repetir los ${bad.length} fallos</button>` : ''}<button class="btn" id="qAgain">Otra tanda</button></div>`
     : '<h2>Tanda sin responder</h2><div class="row"><button class="btn" id="qAgain">Volver</button></div>';
   if (bad.length) $('qRetry').addEventListener('click', () => startTanda(shuffle(bad.map(x => x.i))));
